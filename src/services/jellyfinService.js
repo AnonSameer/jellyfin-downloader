@@ -62,7 +62,9 @@ class JellyfinService {
         path: url.pathname + url.search,
         method: method,
         headers: {
-          'X-Emby-Token': this.apiKey,
+          // Newer Jellyfin versions reject the legacy X-Emby-Token header (HTTP 401);
+          // they only accept the Authorization: MediaBrowser ... Token="..." format.
+          'Authorization': `MediaBrowser Client="Jellyfin Downloader", Device="Server", DeviceId="jellyfin-downloader", Version="1.0.0", Token="${this.apiKey}"`,
           'Content-Type': 'application/json'
         }
       };

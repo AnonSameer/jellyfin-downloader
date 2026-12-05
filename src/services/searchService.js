@@ -19,7 +19,8 @@ class SearchService {
   }
   
   isEnabled() {
-    return this.enabled && this.jackettUrl && this.jackettApiKey;
+    // !! forces a boolean; without it this returns the API key itself, which /status would expose
+    return !!(this.enabled && this.jackettUrl && this.jackettApiKey);
   }
   
   async searchContent(query, contentType = 'all') {
