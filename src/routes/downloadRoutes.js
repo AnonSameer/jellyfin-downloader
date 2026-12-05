@@ -61,12 +61,20 @@ function createDownloadRoutes(downloadService, jellyfinService, searchService, t
   
   // Download torrent
   router.post('/torrent/download', async (req, res) => {
-    const { magnetLink, title } = req.body;
-    
+    const { title } = req.body;
+    let { magnetLink } = req.body;
+
     if (!magnetLink) {
       return res.status(400).json({ error: 'Magnet link is required' });
     }
-    
+
+    // Jackett builds download links from the hostname it was reached on. If that was the
+    // "vpn" compose service, qBittorrent (which shares the VPN container's network) must use localhost.
+    if (magnetLink.includes('vpn:9117')) {
+      magnetLink = magnetLink.replace('http://vpn:9117', 'http://localhost:9117');
+      console.log(`🔄 Converted Jackett URL: ${magnetLink.substring(0, 100)}...`);
+    }
+
     try {
       if (!torrentService.isEnabled()) {
         return res.status(503).json({ 

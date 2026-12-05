@@ -5,9 +5,10 @@ const http = require('http');
 const FileUtils = require('../utils/fileUtils');
 
 class DownloadService {
-  constructor(downloadFolder, maxConcurrentDownloads = 3) {
+  constructor(downloadFolder, maxConcurrentDownloads = 3, downloadHeaders = {}) {
     this.downloadFolder = downloadFolder;
     this.maxConcurrentDownloads = maxConcurrentDownloads;
+    this.downloadHeaders = downloadHeaders;
     this.activeDownloads = new Map();
     
     // Ensure download folder exists
@@ -105,8 +106,12 @@ class DownloadService {
       let downloadedBytes = 0;
       let totalBytes = 0;
       let lastLogTime = 0;
-      
-      const request = client.get(url, (response) => {
+
+      const options = {
+        headers: { ...this.downloadHeaders }
+      };
+
+      const request = client.get(url, options, (response) => {
         // Handle redirects
         if (response.statusCode === 302 || response.statusCode === 301) {
           file.close();

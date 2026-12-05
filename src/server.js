@@ -13,7 +13,8 @@ class JellyfinDownloaderServer {
     this.app = express();
     this.downloadService = new DownloadService(
       config.downloadFolder, 
-      config.maxConcurrentDownloads
+      config.maxConcurrentDownloads,
+      config.downloadHeaders
     );
     this.jellyfinService = new JellyfinService(config);
     this.searchService = new SearchService(config);

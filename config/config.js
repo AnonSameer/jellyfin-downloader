@@ -21,8 +21,11 @@ const config = {
   host: '0.0.0.0',
   
   // Download settings
-  downloadFolder: 'C:/Users/samee/source/Content', 
-  maxConcurrentDownloads: 5,
+  downloadFolder:  secrets.directDownloadPath,
+  maxConcurrentDownloads: 50,
+  // Extra HTTP headers sent with every direct download (e.g. a Referer some hosts require).
+  // Set "downloadHeaders" in secrets.json so they stay out of git.
+  downloadHeaders: secrets.downloadHeaders || {},
   
   // Jellyfin integration settings
   jellyfin: {
