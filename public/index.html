@@ -2,101 +2,106 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0d12">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Jellyfin Downloader</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container">
-        <h1>📺 Jellyfin Downloader</h1>
-        <p class="subtitle">Send download links to your PC</p>
-        
-        <div class="tab-container">
-            <div class="tab-buttons">
-                <button type="button" class="tab-btn active" data-tab="downloader">
-                    <span class="btn-icon">⬇️</span>
-                    <span class="btn-text">Direct Download</span>
-                </button>
-                <button type="button" class="tab-btn" data-tab="search">
-                    <span class="btn-icon">🔍</span>
-                    <span class="btn-text">Search Movies/TV</span>
-                </button>
+    <header class="topbar">
+        <h1 id="pageTitle">Movies &amp; TV</h1>
+        <button type="button" id="refreshBtn" class="icon-btn" title="Refresh Jellyfin library" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+    </header>
+
+    <main>
+        <!-- Search: find a movie or show and get it -->
+        <section class="view active" id="view-search">
+            <form id="searchForm" class="searchbar" autocomplete="off">
+                <svg class="searchbar-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="search" id="searchInput" placeholder="Search movies and TV shows" enterkeyhint="search">
+                <button type="button" id="clearSearch" class="clear-btn" hidden aria-label="Clear">✕</button>
+            </form>
+            <div class="chips" id="typeChips">
+                <button type="button" class="chip active" data-type="all">All</button>
+                <button type="button" class="chip" data-type="movie">Movies</button>
+                <button type="button" class="chip" data-type="series">TV Shows</button>
             </div>
-        </div>
 
-        <!-- Direct Download Tab -->
-        <div class="tab-content active" id="downloader-tab">
-            <form id="downloadForm">
-                <div class="form-group">
-                    <label for="url">Download URL:</label>
-                    <input type="url" id="url" name="url" required placeholder="https://example.com/file.mp4">
-                </div>
-                
-                <div class="form-group">
-                    <label for="filename">Custom Filename (optional):</label>
-                    <input type="text" id="filename" name="filename" placeholder="Leave empty to use original filename">
-                </div>
-                
-                <button type="submit" id="downloadBtn">
-                    <span class="btn-icon">⬇️</span>
-                    <span class="btn-text">Start Download</span>
-                </button>
-            </form>
-        </div>
+            <div id="searchResults"></div>
 
-        <!-- Search Movies/TV Tab -->
-        <div class="tab-content" id="search-tab">
-            <form id="searchForm">
-                <div class="form-group">
-                    <label for="searchQuery">Movie or TV Show:</label>
-                    <input type="text" id="searchQuery" name="searchQuery" required placeholder="The Dark Knight, Breaking Bad, etc.">
+            <div id="home">
+                <div class="rail-section" id="homeDownloading" hidden>
+                    <div class="section-head"><h2>Downloading</h2><button type="button" class="link-btn" data-goto="downloads">See all</button></div>
+                    <div class="rail" id="homeDownloadingRail"></div>
                 </div>
-                
-                <div class="form-group">
-                    <label for="contentType">Content Type:</label>
-                    <select id="contentType" name="contentType">
-                        <option value="all">Movies & TV Shows</option>
-                        <option value="movies">Movies Only</option>
-                        <option value="tv">TV Shows Only</option>
-                    </select>
+                <div class="rail-section" id="homeRecent" hidden>
+                    <div class="section-head"><h2>Recently added</h2></div>
+                    <div class="rail" id="homeRecentRail"></div>
                 </div>
-                
-                <button type="submit" id="searchBtn">
-                    <span class="btn-icon">🔍</span>
-                    <span class="btn-text">Search</span>
-                </button>
+                <div class="rail-section" id="homeWanted" hidden>
+                    <div class="section-head"><h2>Waiting for a release</h2></div>
+                    <div class="rail" id="homeWantedRail"></div>
+                </div>
+                <div class="empty-hint" id="homeHint">
+                    <div class="empty-art">🍿</div>
+                    <p>Search for a movie or show, tap <b>Get</b>, and it lands in Jellyfin by itself — renamed, in the right folder, in 1080p.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Downloads: what Radarr / Sonarr are doing -->
+        <section class="view" id="view-downloads">
+            <div id="activityDownloads"></div>
+            <div id="activityWanted"></div>
+            <div id="activityRecent"></div>
+        </section>
+
+        <!-- Direct link downloads (unchanged feature) -->
+        <section class="view" id="view-direct">
+            <form id="downloadForm" class="card form-card">
+                <label for="url">Download URL</label>
+                <input type="url" id="url" name="url" required placeholder="https://example.com/file.mp4">
+                <label for="filename">Custom filename <span class="muted">(optional)</span></label>
+                <input type="text" id="filename" name="filename" placeholder="Leave empty to use the original name">
+                <button type="submit" id="downloadBtn" class="btn primary">Start download</button>
             </form>
-            
-            <div id="searchResults" class="search-results"></div>
-        </div>
-        
-        <div class="jellyfin-section" id="jellyfinSection" style="display: none;">
-            <button type="button" id="refreshBtn" class="jellyfin-btn">
-                <span class="btn-icon">🔄</span>
-                <span class="btn-text">Refresh Jellyfin Library</span>
-            </button>
-        </div>
-        
-        <div id="status"></div>
-        </form>
-        
-        <div id="status"></div>
-        
-        <div class="downloads" id="downloads" style="display: none;">
-            <h3>Active Downloads:</h3>
-            <div id="downloadsList"></div>
-        </div>
-        
-        <div class="info-section">
-            <h4>ℹ️ How it works:</h4>
-            <ul>
-                <li>Paste a direct download link</li>
-                <li>Files download directly to your PC</li>
-                <li>Saved to your Jellyfin media folder</li>
-                <li>Available immediately in Jellyfin</li>
-            </ul>
-        </div>
+            <div id="directDownloads"></div>
+        </section>
+    </main>
+
+    <nav class="tabbar">
+        <button type="button" class="tab active" data-view="search">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>Search</span>
+        </button>
+        <button type="button" class="tab" data-view="downloads">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span>Downloads</span>
+            <b class="badge" id="downloadsBadge" hidden></b>
+        </button>
+        <button type="button" class="tab" data-view="direct">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
+            <span>Direct</span>
+        </button>
+    </nav>
+
+    <!-- Movie / show details -->
+    <div class="sheet" id="detailSheet" hidden>
+        <div class="sheet-backdrop" data-close></div>
+        <div class="sheet-panel" id="detailPanel"></div>
     </div>
+
+    <!-- Pick a release by hand -->
+    <div class="sheet" id="releaseSheet" hidden>
+        <div class="sheet-backdrop" data-close></div>
+        <div class="sheet-panel" id="releasePanel"></div>
+    </div>
+
+    <div id="toasts"></div>
 
     <script src="app.js"></script>
 </body>

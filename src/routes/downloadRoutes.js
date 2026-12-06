@@ -1,8 +1,9 @@
 const express = require('express');
 const FileUtils = require('../utils/fileUtils');
-const router = express.Router();
 
-function createDownloadRoutes(downloadService, jellyfinService, searchService, torrentService) {
+function createDownloadRoutes(downloadService, jellyfinService, mediaService) {
+  const router = express.Router();
+
   // Start download
   router.post('/download', async (req, res) => {
     const { url, filename } = req.body;
@@ -32,78 +33,6 @@ function createDownloadRoutes(downloadService, jellyfinService, searchService, t
     } catch (error) {
       console.error(`❌ [${FileUtils.getCurrentTimestamp()}] Download request failed: ${error.message}`);
       res.status(400).json({ error: error.message });
-    }
-  });
-  
-  // Search for content
-  router.post('/search', async (req, res) => {
-    const { query, contentType } = req.body;
-    
-    if (!query) {
-      return res.status(400).json({ error: 'Search query is required' });
-    }
-    
-    try {
-      if (!searchService.isEnabled()) {
-        return res.status(503).json({ 
-          error: 'Search service is not configured. Check your Jackett settings in secrets.json.' 
-        });
-      }
-      
-      const results = await searchService.searchContent(query, contentType);
-      res.json(results);
-      
-    } catch (error) {
-      console.error(`❌ [${FileUtils.getCurrentTimestamp()}] Search request failed: ${error.message}`);
-      res.status(500).json({ error: error.message });
-    }
-  });
-  
-  // Download torrent
-  router.post('/torrent/download', async (req, res) => {
-    const { title } = req.body;
-    let { magnetLink } = req.body;
-
-    if (!magnetLink) {
-      return res.status(400).json({ error: 'Magnet link is required' });
-    }
-
-    // Jackett builds download links from the hostname it was reached on. If that was the
-    // "vpn" compose service, qBittorrent (which shares the VPN container's network) must use localhost.
-    if (magnetLink.includes('vpn:9117')) {
-      magnetLink = magnetLink.replace('http://vpn:9117', 'http://localhost:9117');
-      console.log(`🔄 Converted Jackett URL: ${magnetLink.substring(0, 100)}...`);
-    }
-
-    try {
-      if (!torrentService.isEnabled()) {
-        return res.status(503).json({ 
-          error: 'Torrent service is not configured. Check your qBittorrent settings in secrets.json.' 
-        });
-      }
-      
-      const result = await torrentService.addTorrent(magnetLink, title);
-      res.json(result);
-      
-    } catch (error) {
-      console.error(`❌ [${FileUtils.getCurrentTimestamp()}] Torrent download failed: ${error.message}`);
-      res.status(500).json({ error: error.message });
-    }
-  });
-  
-  // Get torrent list
-  router.get('/torrents', async (req, res) => {
-    try {
-      if (!torrentService.isEnabled()) {
-        return res.json([]);
-      }
-      
-      const torrents = await torrentService.getTorrentList();
-      res.json(torrents);
-      
-    } catch (error) {
-      console.error(`❌ [${FileUtils.getCurrentTimestamp()}] Failed to get torrents: ${error.message}`);
-      res.status(500).json({ error: error.message });
     }
   });
   
@@ -143,8 +72,7 @@ function createDownloadRoutes(downloadService, jellyfinService, searchService, t
   router.get('/status', (req, res) => {
     res.json({
       jellyfin: jellyfinService.isEnabled(),
-      search: searchService.isEnabled(),
-      torrent: torrentService.isEnabled()
+      media: mediaService.isEnabled()
     });
   });
   

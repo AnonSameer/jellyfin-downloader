@@ -3,9 +3,9 @@ const path = require('path');
 const config = require('../config/config');
 const DownloadService = require('./services/downloadService');
 const JellyfinService = require('./services/jellyfinService');
-const SearchService = require('./services/searchService'); 
-const TorrentService = require('./services/torrentService');
+const MediaService = require('./services/mediaService');
 const createDownloadRoutes = require('./routes/downloadRoutes');
+const createMediaRoutes = require('./routes/mediaRoutes');
 const FileUtils = require('./utils/fileUtils');
 
 class JellyfinDownloaderServer {
@@ -17,8 +17,7 @@ class JellyfinDownloaderServer {
       config.downloadHeaders
     );
     this.jellyfinService = new JellyfinService(config);
-    this.searchService = new SearchService(config);
-    this.torrentService = new TorrentService(config);
+    this.mediaService = new MediaService(config);
     
     this.setupMiddleware();
     this.setupRoutes();
@@ -32,7 +31,7 @@ class JellyfinDownloaderServer {
     
     // Request logging middleware
     this.app.use((req, res, next) => {
-      if (req.path !== '/downloads' && req.path !== '/torrents') { // Don't log polling requests
+      if (req.path !== '/downloads' && req.path !== '/api/media/activity') { // Don't log polling requests
         console.log(`🌐 [${FileUtils.getCurrentTimestamp()}] ${req.method} ${req.path} - ${req.ip || req.connection.remoteAddress}`);
       }
       next();
@@ -45,19 +44,11 @@ class JellyfinDownloaderServer {
       res.sendFile(path.join(__dirname, '../public/index.html'));
     });
     
-    this.app.use('/api', createDownloadRoutes(
-      this.downloadService, 
-      this.jellyfinService, 
-      this.searchService, 
-      this.torrentService
-    ));
-    
-    this.app.use('/', createDownloadRoutes(
-      this.downloadService, 
-      this.jellyfinService, 
-      this.searchService, 
-      this.torrentService
-    ));
+    this.app.use('/api/media', createMediaRoutes(this.mediaService));
+
+    const downloadRoutes = createDownloadRoutes(this.downloadService, this.jellyfinService, this.mediaService);
+    this.app.use('/api', downloadRoutes);
+    this.app.use('/', downloadRoutes);
   }
    
   setupErrorHandling() {
@@ -85,19 +76,15 @@ class JellyfinDownloaderServer {
       console.log(`📁 Download Folder: ${config.downloadFolder}`);
       console.log(`⚡ Max Concurrent Downloads: ${config.maxConcurrentDownloads}`);
       console.log(`🔗 Jellyfin Integration: ${this.jellyfinService.isEnabled() ? '✅ Enabled' : '❌ Disabled'}`);
-      console.log(`🔍 Search Integration: ${this.searchService.isEnabled() ? '✅ Enabled' : '❌ Disabled'}`);
-      console.log(`🧲 Torrent Integration: ${this.torrentService.isEnabled() ? '✅ Enabled' : '❌ Disabled'}`);
+      console.log(`🎬 Movies & TV (Radarr/Sonarr): ${this.mediaService.isEnabled() ? '✅ Enabled' : '❌ Disabled'}`);
       console.log('=' .repeat(60));
       console.log(`🕐 Server started at: ${FileUtils.getCurrentTimestamp()}`);
       console.log('');
       console.log('⚠️  IMPORTANT: Update paths in config/config.js and add secrets.json');
       console.log('📲 Bookmark the phone access URL on your mobile device');
       
-      if (!this.searchService.isEnabled()) {
-        console.log('🔍 To enable search: Install Jackett and add API details to secrets.json');
-      }
-      if (!this.torrentService.isEnabled()) {
-        console.log('🧲 To enable torrents: Install qBittorrent and add credentials to secrets.json');
+      if (!this.mediaService.isEnabled()) {
+        console.log('🎬 To enable Movies & TV: add sonarrUrl/sonarrApiKey and radarrUrl/radarrApiKey to secrets.json');
       }
       
       console.log('');

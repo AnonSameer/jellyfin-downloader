@@ -36,21 +36,13 @@ const config = {
     libraryIds: secrets.jellyfinLibraryIds || []
   },
 
-  // Search integration settings (Jackett)
-  search: {
-    enabled: !!(secrets.jackettUrl && secrets.jackettApiKey),
-    jackettUrl: secrets.jackettUrl || 'http://localhost:9117',
-    jackettApiKey: secrets.jackettApiKey || null,
-    indexers: secrets.jackettIndexers || ['all']
-  },
-
-  // Torrent client settings (qBittorrent)
-  torrent: {
-    enabled: !!(secrets.qbittorrentUrl && secrets.qbittorrentUsername && secrets.qbittorrentPassword),
-    qbittorrentUrl: secrets.qbittorrentUrl || 'http://localhost:8080',
-    username: secrets.qbittorrentUsername || null,
-    password: secrets.qbittorrentPassword || null,
-    downloadPath: secrets.torrentDownloadPath || 'C:/Users/samee/source/Media'
+  // Movies & TV: Radarr and Sonarr do the searching, downloading, renaming and moving.
+  media: {
+    radarrUrl: secrets.radarrUrl || null,
+    radarrApiKey: secrets.radarrApiKey || null,
+    sonarrUrl: secrets.sonarrUrl || null,
+    sonarrApiKey: secrets.sonarrApiKey || null,
+    qualityProfile: secrets.qualityProfile || 'HD-1080p'
   },
   
   // UI settings
